@@ -26,7 +26,7 @@ Hierarki Standar Pelacakan Tugas Proyek: Priority -> Sub-Poin -> Item Pekerjaan.
 
 ### 3. Notifikasi Domain & Infrastruktur Asinkron Backend
 
-- [ ] **Worker Antrean Multi-Kanal Berkinerja Tinggi:**
+- [x] **Worker Antrean Multi-Kanal Berkinerja Tinggi:**
   Mengarahkan listener SendTaskAssignedNotification ke antrean worker asinkron berbasis Redis dengan integrasi kelas Mailable dan logging kegagalan pengiriman.
 
 ---

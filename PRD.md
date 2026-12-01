@@ -106,4 +106,17 @@ Endpoint `POST /api/oauth/{provider}/link` mendukung penautan identitas Google d
 - Memastikan alamat email penyedia cocok dengan email pengguna dan berstatus terverifikasi sebelum mencatat relasi pada tabel `oauth_providers`.
 - Menolak penautan akun ganda jika provider ID telah terikat pada akun lain dengan respon galat HTTP 422.
 
+---
+
+## 7. Notifikasi Domain Multi-Kanal & REST API In-App
+
+Pendelegasian tugas pada `POST /api/tasks` dan perubahan penerima pada `PUT /api/tasks/{task}` memicu notifikasi asinkron melalui kanal antrean `notifications` ketika penerima baru berbeda dari pelaku aksi (penugasan mandiri tidak mengirim notifikasi):
+
+- **Kanal Email (`mail`):** Dikirim melalui `TaskAssignedMail` berbahasa Indonesia dengan auto-escaping Blade penuh dan isolasi retry dari kanal database (maksimal 3 percobaan, backoff 10/60/300 detik).
+- **Kanal In-App (`database`):** Disimpan pada tabel `notifications` (`CHAR(36)` UUID, indeks B-Tree komposit) dengan pengecekan pembatalan otomatis apabila tugas dipindahkan ke penerima lain sebelum worker berjalan.
+- **Endpoint Klien (`/api/notifications`):**
+  - `GET /api/notifications`: Mengembalikan daftar notifikasi pengguna aktif dengan keyset cursor pagination (`meta.next_cursor`, `meta.prev_cursor`, `meta.has_next_page`, `meta.unread_count`) serta dukungan filter `unread_only`.
+  - `PATCH /api/notifications/{notification}/read`: Menandai satu notifikasi terbaca dengan validasi kepemilikan ketat (anti-IDOR HTTP 403).
+  - `PATCH /api/notifications/read-all`: Menandai seluruh notifikasi belum terbaca milik pengguna aktif.
+
 

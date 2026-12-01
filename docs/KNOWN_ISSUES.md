@@ -32,5 +32,5 @@ Dokumen pencatatan kendala teknis dan mitigasi pada tingkat sistem orchestrator 
 
 - **Kendala:** Gangguan konektivitas ke server Redis lokal atau latensi tinggi saat menghubungi endpoint verifikasi Google Tokeninfo dan GitHub API.
 - **Dampak:** Potensi galat fatal `ConnectionRefusedException` pada pembatasan frekuensi atau pemblokiran thread proses backend.
-- **Mitigasi Terpasang:** Penyedia `AppServiceProvider` mengonfigurasi mekanisme fallback otomatis ke driver `database` cache apabila instance Redis luring, serta `OAuthTokenValidatorService` membatasi batas waktu koneksi HTTP maksimal 5 detik dengan transformasi ke `BusinessException` berstatus HTTP 422/502.
+- **Mitigasi Terpasang:** Penyedia `AppServiceProvider` mengonfigurasi mekanisme fallback otomatis ke driver `database` cache untuk pembatasan frekuensi dan fallback driver antrean `redis` ke `database` (`queue.default` maupun `queue.notification_connection`) apabila instance Redis luring atau ekstensi `phpredis` tidak tersedia, dengan pencatatan peringatan pada channel log `notifications`. Selain itu, `OAuthTokenValidatorService` membatasi batas waktu koneksi HTTP maksimal 5 detik dengan transformasi ke `BusinessException` berstatus HTTP 422/502.
 

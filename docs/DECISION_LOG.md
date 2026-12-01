@@ -130,4 +130,25 @@ Mengadopsi alternatif kedua. Seluruh pengujian otomatis dijalankan murni di atas
 ### Status Implementasi
 Teraplikasi pada `.github/workflows/laravel-ci.yml` di sub-repositori backend.
 
+---
+
+## ADR-007: Worker Antrean Multi-Kanal Asinkron Redis, Isolasi Kanal Mail/Database, & Resilient Fallback
+
+### Konteks
+Notifikasi penugasan tugas (`TaskAssigned`) membutuhkan pengiriman email dan persistensi notifikasi in-app tanpa membebani latensi respon HTTP, tanpa risiko duplikasi notifikasi in-app saat transport SMTP gagal, dan tanpa menyebabkan galat HTTP 500 saat layanan Redis luring atau tidak terpasang di pipeline CI.
+
+### Alternatif
+1. **Satu Job Listener Tunggal Berbasis Koneksi Redis Statis:** Mengakibatkan duplikasi notifikasi database saat retry SMTP dan kegagalan mutasi saat Redis tidak aktif.
+2. **Notifikasi Terisolasi per Kanal (`ShouldQueue`) dengan Fallback `redis` -> `database` dan Orkestrator Dev Native PHP:** Memisahkan eksekusi kanal `mail` dan `database` pada antrean `notifications`, menyediakan mekanisme fallback otomatis di `AppServiceProvider`, dan membungkus runner lokal paralel pada `composer dev` via `symfony/process`.
+
+### Keputusan
+Mengadopsi alternatif kedua menggunakan `TaskAssignedNotification implements ShouldQueue` (`mail` via `TaskAssignedMail` + `database` pada tabel `notifications`) pada kanal antrean `notifications` (retry 3 kali, backoff `[10, 60, 300]` detik, `afterCommit` aktif, dan guard *stale reassignment* serta pengecualian penugasan mandiri), dilengkapi endpoint `/api/notifications` berpaginasi cursor.
+
+### Konsekuensi
+- Positif: Isolasi kegagalan per kanal, ketahanan penuh terhadap gangguan Redis sementara, kueri daftar notifikasi terindeks tanpa *offset scan*, dan pengalaman pengembangan lokal tunggal melalui `composer dev` tanpa dependensi Node.js.
+- Batasan: Lingkungan produksi dan staging wajib menjalankan proses daemon worker (`Supervisor`/`systemd`) pada kanal `notifications,default`.
+
+### Status Implementasi
+Teraplikasi pada repositori `backend` dan diverifikasi melalui suite PHPUnit, analisis statis Larastan level 5, serta verifikasi ke `local-redis` dan `local-mailpit`.
+
 
